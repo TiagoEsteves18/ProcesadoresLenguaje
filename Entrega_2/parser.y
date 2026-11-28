@@ -100,8 +100,8 @@
 		return *lista1;
 	}
 
-	/*Funcion que ayuda con las comparaciones de no o e y no se hacerlo sin esto AYUDA*/
-	static SaltosBool auxsiliarSaltos(ExpresionTr expr, char *operador) {
+	/*Funcion que ayuda con las comparaciones de no o e y no se hacerlo sin esto*/
+	static SaltosBool auxiliarSaltos(ExpresionTr expr, char *operador) {
 		if (expr.tieneBool)
 			return expr.Bool;
 
@@ -337,7 +337,6 @@ literal:
 	| literalRealTK		{
 		$$ = $1;
 	}
-	| literalBooleanoTK	{
 		$$ = $1;
 	}
 	;
@@ -482,100 +481,106 @@ marca: /*empty*/			   {
 
 expresion:
 	expresion masTK expresion							{
-		if (!esNumerico($1.sid) || !esNumerico($3.sid))
+		if ($1.tieneBool || $3.tieneBool || !esNumerico($1.sid) || !esNumerico($3.sid))
 			errorDeTipos("+");
 		$$.sid = nuevoTemporal(&ts, tipoAritmetico($1.sid, $3.sid));
 		gen(&tc, "+", $1.sid, $3.sid, $$.sid);
+		$$.tieneBool = false;
 	}
 	| expresion menosTK expresion						{
-		if (!esNumerico($1.sid) || !esNumerico($3.sid))
+		if ($1.tieneBool || $3.tieneBool || !esNumerico($1.sid) || !esNumerico($3.sid))
 			errorDeTipos("-");
 		$$.sid = nuevoTemporal(&ts, tipoAritmetico($1.sid, $3.sid));
 		gen(&tc, "-", $1.sid, $3.sid, $$.sid);
+		$$.tieneBool = false;
 	}
 	| expresion porTK expresion							{
-		if (!esNumerico($1.sid) || !esNumerico($3.sid))
+		if ($1.tieneBool || $3.tieneBool || !esNumerico($1.sid) || !esNumerico($3.sid))
 			errorDeTipos("*");
 		$$.sid = nuevoTemporal(&ts, tipoAritmetico($1.sid, $3.sid));
 		gen(&tc, "*", $1.sid, $3.sid, $$.sid);
+		$$.tieneBool = false;
 	}
 	| expresion divisionTK expresion					{
-		if (!esNumerico($1.sid) || !esNumerico($3.sid))
+		if ($1.tieneBool || $3.tieneBool || !esNumerico($1.sid) || !esNumerico($3.sid))
 			errorDeTipos("/");
 		$$.sid = nuevoTemporal(&ts, tipoAritmetico($1.sid, $3.sid));
 		gen(&tc, "/", $1.sid, $3.sid, $$.sid);
+		$$.tieneBool = false;
 	}
 	| expresion modTK expresion							{
-		if (!esNumerico($1.sid) || !esNumerico($3.sid))
+		if ($1.tieneBool || $3.tieneBool || !esNumerico($1.sid) || !esNumerico($3.sid))
 			errorDeTipos("%");
 		$$.sid = nuevoTemporal(&ts, tipoAritmetico($1.sid, $3.sid));
 		gen(&tc, "%", $1.sid, $3.sid, $$.sid);
+		$$.tieneBool = false;
 	}
 	| expresion divEnteraTK expresion					{
-		if (!esNumerico($1.sid) || !esNumerico($3.sid))
+		if ($1.tieneBool || $3.tieneBool || !esNumerico($1.sid) || !esNumerico($3.sid))
 			errorDeTipos("//");
 		$$.sid = nuevoTemporal(&ts, tipoAritmetico($1.sid, $3.sid));
 		gen(&tc, "//", $1.sid, $3.sid, $$.sid);
+		$$.tieneBool = false;
 	}
 	| literalEnteroTK									{
 		$$.sid = insertarLiteralTS(&ts, $1);
+		$$.tieneBool = false;
 	}
 	| literalRealTK										{
 		$$.sid = insertarLiteralTS(&ts, $1);
+		$$.tieneBool = false;
 	}
 	| menosTK expresion	%prec SIGNAL					{
-		if (!esNumerico($2.sid))
+		if ($2.tieneBool || !esNumerico($2.sid))
 			errorDeTipos("- unit");
 		$$.sid = nuevoTemporal(&ts, tipoDeSimbolo(&ts, $2.sid));
 		gen(&tc, "-u", $2.sid, VACIO, $$.sid);
+		$$.tieneBool = false;
 	}
 	| masTK expresion %prec SIGNAL					{
-		if (!esNumerico($2.sid))
+		if ($2.tieneBool || !esNumerico($2.sid))
 			errorDeTipos("+ unit");
 		$$.sid = nuevoTemporal(&ts, tipoDeSimbolo(&ts, $2.sid));
 		gen(&tc, "+u", $2.sid, VACIO, $$.sid);
+		$$.tieneBool = false;
 	}
 	| expresion yTK marca expresion					{
-		SaltosBool izquierda = auxsiliarSaltos($1, "y");
-		SaltosBool derecha   = auxsiliarSaltos($4, "y");
+		SaltosBool izquierda = auxiliarSaltos($1, "y");
+		SaltosBool derecha   = auxiliarSaltos($4, "y");
 		$$.tieneBool = true;
 		backpatch(&izquierda.verdaderas, $3);
 		$$.Bool.falsas = merge(&izquierda.falsas, &derecha.falsas);
 		$$.Bool.verdaderas = derecha.verdaderas;
 	} 
 	| expresion oTK marca expresion 				{
-		SaltosBool izquierda = auxsiliarSaltos($1, "o");
-		SaltosBool derecha   = auxsiliarSaltos($4, "o");
+		SaltosBool izquierda = auxiliarSaltos($1, "o");
+		SaltosBool derecha   = auxiliarSaltos($4, "o");
 		$$.tieneBool = true;
 		backpatch(&izquierda.falsas, $3);
 		$$.Bool.verdaderas = merge(&izquierda.verdaderas, &derecha.verdaderas);
 		$$.Bool.falsas = derecha.falsas;
 	}
 	| noTK expresion 									{
-		SaltosBool operando = auxsiliarSaltos($2, "no");
+		SaltosBool operando = auxiliarSaltos($2, "no");
 		$$.tieneBool = true;
 		$$.Bool.verdaderas = operando.falsas;
 		$$.Bool.falsas = operando.verdaderas;
 	}
 	| literalBooleanoTK									{
-		$$.tieneBool = true;
-		$$.Bool.verdaderas = makelist(tc.siguiente);
-		$$.Bool.falsas = makelist(tc.siguiente+1);
-		if ($1.valor.valorBooleano == VERDADERO)
-			gen(&tc, "goto", VACIO, VACIO, VACIO );
-		gen(&tc, "goto", VACIO,VACIO,VACIO);
+		$$.sid = insertarLiteralTS(&ts, $1);
+		$$.tieneBool = false;
 	}
 	| funcion_ll										{
-	
+		$$.tieneBool = false;
 	}
 	| operando 											{
 		$$.sid = $1;
+		$$.tieneBool = false;
 	}
 	| expresion menorTK expresion						{
 		if ($1.tieneBool || $3.tieneBool ||
 			!esNumerico($1.sid) || !esNumerico($3.sid))
 			errorDeTipos("<");
-        $$.sid = nuevoTemporal(&ts, BOOLEANO);
 		$$.tieneBool = true;
 		$$.Bool.verdaderas = makelist(gen(&tc, "if<", $1.sid, $3.sid, VACIO));
 		$$.Bool.falsas = makelist(gen(&tc, "goto", VACIO, VACIO, VACIO));
@@ -625,7 +630,7 @@ expresion:
 		$$.Bool.falsas = makelist(gen(&tc, "goto", VACIO, VACIO, VACIO));
 	}
 	| parentesisAbreTK expresion parentesisCierraTK		{
-		$$.sid = $2.sid;
+		$$ = $2;
 	}
 	;
 
