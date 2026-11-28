@@ -17,16 +17,29 @@
 17 t8 := t7 + a
 18 x := t8
 19 x := a
-20 t9 := a < b
-21 t10 := r >= 1.500000
-22 t11 := t9 y t10
-23 ok := t11
-24 t12 := no c
-25 t13 := t12 o d
-26 ok := t13
-27 t14 := a = b
-28 ok := t14
-29 t15 := c <> d
-30 ok := t15
-31 output x
-32 output ok
+20 if a < b goto 22
+21 goto 26
+22 if r >= 1.500000 goto 24
+23 goto 26
+24 ok := verdadero
+25 goto 27
+26 ok := falso
+27 if c = verdadero goto 29
+28 goto 31
+29 if d = verdadero goto 31
+30 goto 33
+31 ok := verdadero
+32 goto 34
+33 ok := falso
+34 if a = b goto 36
+35 goto 38
+36 ok := verdadero
+37 goto 39
+38 ok := falso
+39 if c <> d goto 41
+40 goto 43
+41 ok := verdadero
+42 goto 44
+43 ok := falso
+44 output x
+45 output ok

@@ -74,6 +74,47 @@
 		return fopen(ruta, "w");
 	}
 
+
+
+	ListaCID  makelist(int cid){
+		ListaCID lista;
+		lista.nodos[0] = cid;
+		lista.cantidad = 1;
+		return lista;
+	}
+
+	void backpatch(ListaCID lista[], int destino) {
+		for (int i = 0; i < lista->cantidad; i++) {
+			tc.cuadruplas[lista->nodos[i]].resultado = destino;
+		}
+	}
+	ListaCID  merge(ListaCID lista1[], ListaCID lista2[]){
+		if (lista1->cantidad + lista2->cantidad > MAX_IND_CUADRUPLA) {
+        	printf("Demasiados saltos pendientes\n");
+        	exit(1);
+    	}
+		for (int i = 0; i < lista2->cantidad; i++) {
+			lista1->nodos[lista1->cantidad] = lista2->nodos[i];
+			lista1->cantidad++;
+		}
+		return *lista1;
+	}
+
+	/*Funcion que ayuda con las comparaciones de no o e y no se hacerlo sin esto AYUDA*/
+	static SaltosBool auxsiliarSaltos(ExpresionTr expr, char *operador) {
+		if (expr.tieneBool)
+			return expr.Bool;
+
+		if (tipoDeSimbolo(&ts, expr.sid) != BOOLEANO)
+			errorDeTipos(operador);
+
+		int verdadero = insertarLiteralTS(&ts, nuevoLiteralBooleano(VERDADERO));
+		SaltosBool saltos;
+		saltos.verdaderas = makelist(gen(&tc, "if=", expr.sid, verdadero, VACIO));
+		saltos.falsas = makelist(gen(&tc, "goto", VACIO, VACIO, VACIO));
+		return saltos;
+	}
+
 %}
 
 /* ====================================================
@@ -89,6 +130,9 @@
 	ListaIdentificadores listaIds;
 	ListaSID listaSID;
 	Variable variable;
+	SaltosBool saltos;
+	M M;
+	ExpresionTr expresion;
 }
 
 %type <literal> literal
@@ -96,7 +140,9 @@
 %type <tipo> tipo_base
 %type <listaIds> lista_id
 %type <listaSID> lista_d_var linea_de_var cabecera_alg decl_sal decl_ent_sal
-%type <entero> expresion expresion_t operando
+%type <expresion> expresion 
+%type <entero> expresion_t operando
+%type <M> marca
 
 %token letraTK
 %token cifraTK
@@ -347,7 +393,7 @@ d_tipo:
 
 expresion_t: 
 	expresion			{
-		$$ = $1;
+		$$ = $1.sid;
 	}
 	| literalCaracterTK {
 		$$ = insertarLiteralTS(&ts, $1);
@@ -430,127 +476,156 @@ decl_ent: entradaTK lista_d_var {
 decl_sal: salidaTK lista_d_var {
 	$$ = $2;
 };
+marca: /*empty*/			   {
+		$$ = tc.siguiente;
+	};
 
 expresion:
 	expresion masTK expresion							{
-		if (!esNumerico($1) || !esNumerico($3))
+		if (!esNumerico($1.sid) || !esNumerico($3.sid))
 			errorDeTipos("+");
-		$$ = nuevoTemporal(&ts, tipoAritmetico($1, $3));
-		gen(&tc, "+", $1, $3, $$);
+		$$.sid = nuevoTemporal(&ts, tipoAritmetico($1.sid, $3.sid));
+		gen(&tc, "+", $1.sid, $3.sid, $$.sid);
 	}
 	| expresion menosTK expresion						{
-		if (!esNumerico($1) || !esNumerico($3))
+		if (!esNumerico($1.sid) || !esNumerico($3.sid))
 			errorDeTipos("-");
-		$$ = nuevoTemporal(&ts, tipoAritmetico($1, $3));
-		gen(&tc, "-", $1, $3, $$);
+		$$.sid = nuevoTemporal(&ts, tipoAritmetico($1.sid, $3.sid));
+		gen(&tc, "-", $1.sid, $3.sid, $$.sid);
 	}
 	| expresion porTK expresion							{
-		if (!esNumerico($1) || !esNumerico($3))
+		if (!esNumerico($1.sid) || !esNumerico($3.sid))
 			errorDeTipos("*");
-		$$ = nuevoTemporal(&ts, tipoAritmetico($1, $3));
-		gen(&tc, "*", $1, $3, $$);
+		$$.sid = nuevoTemporal(&ts, tipoAritmetico($1.sid, $3.sid));
+		gen(&tc, "*", $1.sid, $3.sid, $$.sid);
 	}
 	| expresion divisionTK expresion					{
-		if (!esNumerico($1) || !esNumerico($3))
+		if (!esNumerico($1.sid) || !esNumerico($3.sid))
 			errorDeTipos("/");
-		$$ = nuevoTemporal(&ts, tipoAritmetico($1, $3));
-		gen(&tc, "/", $1, $3, $$);
+		$$.sid = nuevoTemporal(&ts, tipoAritmetico($1.sid, $3.sid));
+		gen(&tc, "/", $1.sid, $3.sid, $$.sid);
 	}
 	| expresion modTK expresion							{
-		if (!esNumerico($1) || !esNumerico($3))
+		if (!esNumerico($1.sid) || !esNumerico($3.sid))
 			errorDeTipos("%");
-		$$ = nuevoTemporal(&ts, tipoAritmetico($1, $3));
-		gen(&tc, "%", $1, $3, $$);
+		$$.sid = nuevoTemporal(&ts, tipoAritmetico($1.sid, $3.sid));
+		gen(&tc, "%", $1.sid, $3.sid, $$.sid);
 	}
 	| expresion divEnteraTK expresion					{
-		if (!esNumerico($1) || !esNumerico($3))
+		if (!esNumerico($1.sid) || !esNumerico($3.sid))
 			errorDeTipos("//");
-		$$ = nuevoTemporal(&ts, tipoAritmetico($1, $3));
-		gen(&tc, "//", $1, $3, $$);
+		$$.sid = nuevoTemporal(&ts, tipoAritmetico($1.sid, $3.sid));
+		gen(&tc, "//", $1.sid, $3.sid, $$.sid);
 	}
 	| literalEnteroTK									{
-		$$ = insertarLiteralTS(&ts, $1);
+		$$.sid = insertarLiteralTS(&ts, $1);
 	}
 	| literalRealTK										{
-		$$ = insertarLiteralTS(&ts, $1);
+		$$.sid = insertarLiteralTS(&ts, $1);
 	}
 	| menosTK expresion	%prec SIGNAL					{
-		if (!esNumerico($2))
+		if (!esNumerico($2.sid))
 			errorDeTipos("- unit");
-		$$ = nuevoTemporal(&ts, tipoDeSimbolo(&ts, $2));
-		gen(&tc, "-u", $2, VACIO, $$);
+		$$.sid = nuevoTemporal(&ts, tipoDeSimbolo(&ts, $2.sid));
+		gen(&tc, "-u", $2.sid, VACIO, $$.sid);
 	}
-	| masTK expresion	%prec SIGNAL					{
-		if (!esNumerico($2))
+	| masTK expresion %prec SIGNAL					{
+		if (!esNumerico($2.sid))
 			errorDeTipos("+ unit");
-		$$ = nuevoTemporal(&ts, tipoDeSimbolo(&ts, $2));
-		gen(&tc, "+u", $2, VACIO, $$);
+		$$.sid = nuevoTemporal(&ts, tipoDeSimbolo(&ts, $2.sid));
+		gen(&tc, "+u", $2.sid, VACIO, $$.sid);
 	}
-	| expresion yTK expresion							{
-		if (tipoDeSimbolo(&ts, $1) != BOOLEANO || tipoDeSimbolo(&ts, $3) != BOOLEANO)
-			errorDeTipos("y");
-		$$ = nuevoTemporal(&ts, BOOLEANO);
-		gen(&tc, "y", $1, $3, $$);
-	}
-	| expresion oTK expresion							{
-		if (tipoDeSimbolo(&ts, $1) != BOOLEANO || tipoDeSimbolo(&ts, $3) != BOOLEANO)
-			errorDeTipos("o");
-		$$ = nuevoTemporal(&ts, BOOLEANO);
-		gen(&tc, "o", $1, $3, $$);
+	| expresion yTK marca expresion					{
+		SaltosBool izquierda = auxsiliarSaltos($1, "y");
+		SaltosBool derecha   = auxsiliarSaltos($4, "y");
+		$$.tieneBool = true;
+		backpatch(&izquierda.verdaderas, $3);
+		$$.Bool.falsas = merge(&izquierda.falsas, &derecha.falsas);
+		$$.Bool.verdaderas = derecha.verdaderas;
+	} 
+	| expresion oTK marca expresion 				{
+		SaltosBool izquierda = auxsiliarSaltos($1, "o");
+		SaltosBool derecha   = auxsiliarSaltos($4, "o");
+		$$.tieneBool = true;
+		backpatch(&izquierda.falsas, $3);
+		$$.Bool.verdaderas = merge(&izquierda.verdaderas, &derecha.verdaderas);
+		$$.Bool.falsas = derecha.falsas;
 	}
 	| noTK expresion 									{
-		if (tipoDeSimbolo(&ts, $2) != BOOLEANO)
-			errorDeTipos("no");
-		$$ = nuevoTemporal(&ts, BOOLEANO);
-		gen(&tc, "no", $2, VACIO, $$);
+		SaltosBool operando = auxsiliarSaltos($2, "no");
+		$$.tieneBool = true;
+		$$.Bool.verdaderas = operando.falsas;
+		$$.Bool.falsas = operando.verdaderas;
 	}
 	| literalBooleanoTK									{
-		$$ = insertarLiteralTS(&ts, $1);
+		$$.tieneBool = true;
+		$$.Bool.verdaderas = makelist(tc.siguiente);
+		$$.Bool.falsas = makelist(tc.siguiente+1);
+		if ($1.valor.valorBooleano == VERDADERO)
+			gen(&tc, "goto", VACIO, VACIO, VACIO );
+		gen(&tc, "goto", VACIO,VACIO,VACIO);
 	}
 	| funcion_ll										{
 	
 	}
 	| operando 											{
-		$$ = $1;
+		$$.sid = $1;
 	}
 	| expresion menorTK expresion						{
-		if (!esNumerico($1) || !esNumerico($3))
+		if ($1.tieneBool || $3.tieneBool ||
+			!esNumerico($1.sid) || !esNumerico($3.sid))
 			errorDeTipos("<");
-		$$ = nuevoTemporal(&ts, BOOLEANO);
-		gen(&tc, "<", $1, $3, $$);
+        $$.sid = nuevoTemporal(&ts, BOOLEANO);
+		$$.tieneBool = true;
+		$$.Bool.verdaderas = makelist(gen(&tc, "if<", $1.sid, $3.sid, VACIO));
+		$$.Bool.falsas = makelist(gen(&tc, "goto", VACIO, VACIO, VACIO));
 	}
 	| expresion mayorTK expresion						{
-		if (!esNumerico($1) || !esNumerico($3))
+		if ($1.tieneBool || $3.tieneBool ||
+			!esNumerico($1.sid) || !esNumerico($3.sid))
 			errorDeTipos(">");
-		$$ = nuevoTemporal(&ts, BOOLEANO);
-		gen(&tc, ">", $1, $3, $$);
+
+		$$.tieneBool = true;
+		$$.Bool.verdaderas = makelist(gen(&tc, "if>", $1.sid, $3.sid, VACIO));
+		$$.Bool.falsas = makelist(gen(&tc, "goto", VACIO, VACIO, VACIO));
 	}
 	| expresion menorIgualTK expresion					{
-		if (!esNumerico($1) || !esNumerico($3))
+		if ($1.tieneBool || $3.tieneBool ||
+			!esNumerico($1.sid) || !esNumerico($3.sid))
 			errorDeTipos("<=");
-		$$ = nuevoTemporal(&ts, BOOLEANO);
-		gen(&tc, "<=", $1, $3, $$);
+
+		$$.tieneBool = true;
+		$$.Bool.verdaderas = makelist(gen(&tc, "if<=", $1.sid, $3.sid, VACIO));
+		$$.Bool.falsas = makelist(gen(&tc, "goto", VACIO, VACIO, VACIO));
 	}
 	| expresion mayorIgualTK expresion					{
-		if (!esNumerico($1) || !esNumerico($3))
+		if ($1.tieneBool || $3.tieneBool ||
+			!esNumerico($1.sid) || !esNumerico($3.sid))
 			errorDeTipos(">=");
-		$$ = nuevoTemporal(&ts, BOOLEANO);
-		gen(&tc, ">=", $1, $3, $$);
+
+		$$.tieneBool = true;
+		$$.Bool.verdaderas = makelist(gen(&tc, "if>=", $1.sid, $3.sid, VACIO));
+		$$.Bool.falsas = makelist(gen(&tc, "goto", VACIO, VACIO, VACIO));
 	}
 	| expresion igualTK expresion						{
-		if (!sonComparables($1, $3))
+		if ($1.tieneBool || $3.tieneBool ||
+			!esNumerico($1.sid) || !esNumerico($3.sid))
 			errorDeTipos("=");
-		$$ = nuevoTemporal(&ts, BOOLEANO);
-		gen(&tc, "=", $1, $3, $$);
+
+		$$.tieneBool = true;
+		$$.Bool.verdaderas = makelist(gen(&tc, "if=", $1.sid, $3.sid, VACIO));
+		$$.Bool.falsas = makelist(gen(&tc, "goto", VACIO, VACIO, VACIO));
 	}
 	| expresion distintoTK expresion					{
-		if (!sonComparables($1, $3))
+		if (tipoDeSimbolo(&ts, $1.sid) != tipoDeSimbolo(&ts, $3.sid))
 			errorDeTipos("<>");
-		$$ = nuevoTemporal(&ts, BOOLEANO);
-		gen(&tc, "<>", $1, $3, $$);
+
+		$$.tieneBool = true;
+		$$.Bool.verdaderas = makelist(gen(&tc, "if<>", $1.sid, $3.sid, VACIO));
+		$$.Bool.falsas = makelist(gen(&tc, "goto", VACIO, VACIO, VACIO));
 	}
 	| parentesisAbreTK expresion parentesisCierraTK		{
-		$$ = $2;
+		$$.sid = $2.sid;
 	}
 	;
 
@@ -608,9 +683,24 @@ asignacion:
 			printf("Error en linea %d: no se puede asignar a la constante '%s'\n", yylineno, ts.celdas[$1].nombre);
 			exit(1);
 		}
-		if (!esAsignable($1, $3))
-			errorDeTipos(":=");
-		gen(&tc, ":=", $3, VACIO, $1);
+		if ($3.tieneBool) {
+			int sidVerdadero = insertarLiteralTS(&ts, nuevoLiteralBooleano(VERDADERO));
+			int sidFalso = insertarLiteralTS(&ts, nuevoLiteralBooleano(FALSO));
+
+			if (tipoDeSimbolo(&ts, $1) != BOOLEANO)
+				errorDeTipos(":=");
+			backpatch(&$3.Bool.verdaderas, tc.siguiente);
+			gen(&tc, ":=", sidVerdadero, VACIO, $1);
+			gen(&tc, "goto", VACIO, VACIO, tc.siguiente + 2);
+
+			backpatch(&$3.Bool.falsas, tc.siguiente);
+			gen(&tc, ":=", sidFalso, VACIO, $1);
+
+		}else{
+			if (!esAsignable($1, $3.sid))
+				errorDeTipos(":=");
+			gen(&tc, ":=", $3.sid, VACIO, $1);
+		}
 	}
 	;
 

@@ -24,10 +24,6 @@ SID   Nombre          Clase        Tipo                     Valor
 20    t8              Temporal     Real                     -
 21    t9              Temporal     Booleano                 -
 22    1.500000        Constante    Real                     1.500000
-23    t10             Temporal     Booleano                 -
-24    t11             Temporal     Booleano                 -
-25    t12             Temporal     Booleano                 -
-26    t13             Temporal     Booleano                 -
-27    t14             Temporal     Booleano                 -
-28    t15             Temporal     Booleano                 -
+23    verdadero       Constante    Booleano                 Verdadero
+24    falso           Constante    Booleano                 Falso
 ======================================================================

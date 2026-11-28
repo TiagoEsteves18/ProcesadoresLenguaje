@@ -41,5 +41,10 @@ int nuevoTemporal(TablaDeSimbolos *tabla, NombreDeTipoT tipo);
 NombreDeTipoT tipoDeSimbolo(TablaDeSimbolos *tabla, int sid);
 
 void imprimeTablaDeSimbolos(FILE *f, TablaDeSimbolos tabla);
+typedef struct expresionTr{
+    int sid;
+    SaltosBool Bool;
+    bool tieneBool;
+} ExpresionTr;
 
 #endif

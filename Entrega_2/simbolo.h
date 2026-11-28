@@ -4,11 +4,17 @@
 #include "tiposDeVariables.h"
 
 #define MAX_SID 50
+#define MAX_IND_CUADRUPLA 50
 
 typedef struct listaSID{
     int nodos[MAX_SID];
     int cantidad;
 } ListaSID;
+
+typedef struct listaCID{
+    int nodos[MAX_IND_CUADRUPLA];
+    int cantidad;
+} ListaCID;
 
 typedef ListaSID Tupla; 
 
@@ -26,8 +32,16 @@ typedef union infoVariable{
 typedef enum tiposSimbolo {
     VARIABLE,
     CONSTANTE,
+    BOOL,
     TEMPORAL
 } TiposSimbolo;
+
+typedef struct saltosBool{
+    ListaCID verdaderas;
+    ListaCID falsas;
+} SaltosBool;
+
+typedef int M;
 
 typedef struct variable {
     NombreDeTipoT tipo;
