@@ -133,6 +133,7 @@
 	SaltosBool saltos;
 	M M;
 	ExpresionTr expresion;
+	ListaCID listaCID;
 }
 
 %type <literal> literal
@@ -143,6 +144,8 @@
 %type <expresion> expresion 
 %type <entero> expresion_t operando
 %type <M> marca
+%type <saltos> condicion
+%type <listaCID> N lista_opciones
 
 %token letraTK
 %token cifraTK
@@ -337,6 +340,7 @@ literal:
 	| literalRealTK		{
 		$$ = $1;
 	}
+	| literalBooleanoTK									{
 		$$ = $1;
 	}
 	;
@@ -710,17 +714,33 @@ asignacion:
 	;
 
 alternativa:
-	siTK expresion entoncesTK instrucciones lista_opciones fsiTK	{
-		
+	siTK condicion entoncesTK marca instrucciones N marca lista_opciones fsiTK	{
+		backpatch(&$2.verdaderas, $4);
+		backpatch(&$2.falsas, $7);
+		ListaCID fin = merge(&$6, &$8);
+		backpatch(&fin, tc.siguiente);
 	}
 	;
 
 lista_opciones:
-	sinoSiTK expresion entoncesTK instrucciones lista_opciones	{
-
+	sinoSiTK condicion entoncesTK marca instrucciones N marca lista_opciones	{
+		backpatch(&$2.verdaderas, $4);
+		backpatch(&$2.falsas, $7);
+		$$ = merge(&$6, &$8);
 	}
 	| /*empty*/	{
+		$$.cantidad = 0;
+	}
+	;
 
+condicion:
+	expresion	{
+		$$ = auxiliarSaltos($1, "si");
+	}
+	;
+
+N: /*empty*/	{
+		$$ = makelist(gen(&tc, "goto", VACIO, VACIO, VACIO));
 	}
 	;
 
