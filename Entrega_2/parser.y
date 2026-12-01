@@ -131,7 +131,9 @@
 		if (siguientes.cantidad > 0) {
 			backpatch(&siguientes, M);
 		}
-		gen(&tc, "goto", VACIO, VACIO, M);
+		else{
+			gen(&tc, "goto", VACIO, VACIO, M);
+		}
 	}
 
 %}
@@ -760,8 +762,7 @@ alternativa:
 		backpatch(&$2.verdaderas, $4);
 		backpatch(&$2.falsas, $7);
 		$$ = merge(&$6,&$5);
-		ListaCID siguientes = siguientesOGoto($8);
-		$$ = merge(&siguientes,&$$);
+		$$ = merge(&siguientes,&$8);
 	}
 	;
 
@@ -770,8 +771,7 @@ lista_opciones:
 		backpatch(&$2.verdaderas, $4);
 		backpatch(&$2.falsas, $7);
 		$$ = merge(&$6,&$5);
-		ListaCID siguientes = siguientesOGoto($8);
-		$$ = merge(&siguientes,&$$);
+		$$ = merge(&$8,&$$);
 	}
 	| /*empty*/	{
 		$$.cantidad = 0;
@@ -807,8 +807,26 @@ it_cota_exp:
 	;
 
 it_cota_fija:
-	paraTK identificadorTK asignacionTK expresion hastaTK expresion hacerTK instrucciones fparaTK	{
-		$$.cantidad = 0;
+	paraTK identificadorTK asignacionTK expresion hastaTK expresion N hacerTK M instrucciones fparaTK	{
+		int id = buscarSimbolo(&ts, $2);
+		if (id == -1) {
+			extern int yylineno;
+			printf("Error en linea %d: '%s' no esta declarado\n", yylineno, $2);
+			YYABORT;
+		}
+		if ($4.tieneBool || $6.tieneBool || tipoDeSimbolo(&ts, id) != ENTERO || tipoDeSimbolo(&ts, $4.sid) != ENTERO || tipoDeSimbolo(&ts, $6.sid) != ENTERO) {
+			errorDeTipos("para");
+		}
+		backpatch(&$10, tc.siguiente);
+		int uno = insertarLiteralTS(&ts, nuevoLiteralEntero(1));
+		gen(&tc, "+", id, uno, id);
+		gen(&tc, "goto", VACIO, VACIO, tc.siguiente+2);
+		gen(&tc, ":=", $4.sid ,VACIO, id);
+		backpatch(&$7, tc.siguiente-1);
+		$$ = makelist(tc.siguiente);
+		gen(&tc, "if>", id , $6.sid, VACIO);
+		gen(&tc, "goto", VACIO, VACIO, $9);
+
 	}
 	;
 
