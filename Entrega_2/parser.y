@@ -613,8 +613,7 @@ expresion:
 		$$.tieneBool = false;
 	}
 	| expresion menorTK expresion						{
-		if ($1.tieneBool || $3.tieneBool ||
-			!esNumerico($1.sid) || !esNumerico($3.sid)) {
+		if ($1.tieneBool || $3.tieneBool || !esNumerico($1.sid) || !esNumerico($3.sid)) {
 			errorDeTipos("<");
 		}
 		$$.tieneBool = true;
@@ -622,8 +621,7 @@ expresion:
 		$$.Bool.falsas = makelist(gen(&tc, "goto", VACIO, VACIO, VACIO));
 	}
 	| expresion mayorTK expresion						{
-		if ($1.tieneBool || $3.tieneBool ||
-			!esNumerico($1.sid) || !esNumerico($3.sid)) {
+		if ($1.tieneBool || $3.tieneBool || !esNumerico($1.sid) || !esNumerico($3.sid)) {
 			errorDeTipos(">");
 		}
 
@@ -632,8 +630,7 @@ expresion:
 		$$.Bool.falsas = makelist(gen(&tc, "goto", VACIO, VACIO, VACIO));
 	}
 	| expresion menorIgualTK expresion					{
-		if ($1.tieneBool || $3.tieneBool ||
-			!esNumerico($1.sid) || !esNumerico($3.sid)) {
+		if ($1.tieneBool || $3.tieneBool || !esNumerico($1.sid) || !esNumerico($3.sid)) {
 			errorDeTipos("<=");
 		}
 
@@ -642,8 +639,7 @@ expresion:
 		$$.Bool.falsas = makelist(gen(&tc, "goto", VACIO, VACIO, VACIO));
 	}
 	| expresion mayorIgualTK expresion					{
-		if ($1.tieneBool || $3.tieneBool ||
-			!esNumerico($1.sid) || !esNumerico($3.sid)) {
+		if ($1.tieneBool || $3.tieneBool || !esNumerico($1.sid) || !esNumerico($3.sid)) {
 			errorDeTipos(">=");
 		}
 
@@ -652,8 +648,7 @@ expresion:
 		$$.Bool.falsas = makelist(gen(&tc, "goto", VACIO, VACIO, VACIO));
 	}
 	| expresion igualTK expresion						{
-		if ($1.tieneBool || $3.tieneBool ||
-			!esNumerico($1.sid) || !esNumerico($3.sid)) {
+		if ($1.tieneBool || $3.tieneBool || !esNumerico($1.sid) || !esNumerico($3.sid)) {
 			errorDeTipos("=");
 		}
 
@@ -662,7 +657,7 @@ expresion:
 		$$.Bool.falsas = makelist(gen(&tc, "goto", VACIO, VACIO, VACIO));
 	}
 	| expresion distintoTK expresion					{
-		if (tipoDeSimbolo(&ts, $1.sid) != tipoDeSimbolo(&ts, $3.sid)) {
+		if ($1.tieneBool || $3.tieneBool || tipoDeSimbolo(&ts, $1.sid) != tipoDeSimbolo(&ts, $3.sid)) {
 			errorDeTipos("<>");
 		}
 
@@ -762,7 +757,7 @@ alternativa:
 		backpatch(&$2.verdaderas, $4);
 		backpatch(&$2.falsas, $7);
 		$$ = merge(&$6,&$5);
-		$$ = merge(&siguientes,&$8);
+		$$ = merge(&$$,&$8);
 	}
 	;
 
@@ -780,7 +775,7 @@ lista_opciones:
 
 condicion:
 	expresion	{
-		$$ = auxiliarSaltos($1, "si");
+		$$ = auxiliarSaltos($1, "condicion");
 	}
 	;
 
