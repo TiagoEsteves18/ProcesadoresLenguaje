@@ -115,6 +115,12 @@
 		return saltos;
 	}
 
+	static ListaCID siguientesOGoto(ListaCID siguientes) {
+		if (siguientes.cantidad > 0)
+			return siguientes;
+		return makelist(gen(&tc, "goto", VACIO, VACIO, VACIO));
+	}
+
 %}
 
 /* ====================================================
@@ -134,6 +140,7 @@
 	M M;
 	ExpresionTr expresion;
 	ListaCID listaCID;
+	OpcionSi opcion;
 }
 
 %type <literal> literal
@@ -145,7 +152,8 @@
 %type <entero> expresion_t operando
 %type <M> marca
 %type <saltos> condicion
-%type <listaCID> N lista_opciones
+%type <listaCID> bloque_alg bloque instrucciones instruccion alternativa
+%type <opcion> opcion opciones
 
 %token letraTK
 %token cifraTK
@@ -257,6 +265,7 @@
    ==================================================== */
 
 desc_algoritmo: algoritmoTK identificadorTK puntoYComaTK cabecera_alg bloque_alg falgoritmoTK puntoTK {
+	backpatch(&$5, tc.siguiente);
 	for (int i = 0; i < $4.cantidad; i++) {
     	gen(&tc, "output", VACIO, VACIO, $4.nodos[i]);
 	}
@@ -266,7 +275,7 @@ cabecera_alg: decl_globales decl_a_f decl_ent_sal comentarioPreTK {
 	$$ = $3;
 };
 bloque_alg: bloque comentarioPostTK {
-
+	$$ = $1;
 };
 decl_globales: 
 	declaracion_tipo decl_globales {
@@ -291,7 +300,7 @@ decl_a_f:
 	}
 	;
 bloque: declaraciones instrucciones	{
-
+	$$ = $2;
 };
 declaraciones:
 	declaracion_tipo declaraciones		{
@@ -659,29 +668,30 @@ operando:
 	;
 
 instrucciones:
-	instruccion puntoYComaTK instrucciones	{
-
+	instruccion puntoYComaTK marca instrucciones	{
+		backpatch(&$1, $3);
+		$$ = $4;
 	}
 	| instruccion							{
-
+		$$ = $1;
 	}
 	;
 
 instruccion:
 	continuarTK		{
-
+		$$.cantidad = 0;
 	}
 	| asignacion	{
-
+		$$.cantidad = 0;
 	}
 	| alternativa	{
-
+		$$ = $1;
 	}
 	| iteracion		{
-
+		$$.cantidad = 0;
 	}
 	| accion_ll		{
-
+		$$.cantidad = 0;
 	}
 	;
 
@@ -713,25 +723,31 @@ asignacion:
 	}
 	;
 
+// Dividir la lógica del if en alternativa, opciones y opcion 
+// para poder hacerlo como en las diapos
+
 alternativa:
-	siTK condicion entoncesTK marca instrucciones N marca lista_opciones fsiTK	{
-		backpatch(&$2.verdaderas, $4);
-		backpatch(&$2.falsas, $7);
-		ListaCID fin = merge(&$6, &$8);
-		backpatch(&fin, tc.siguiente);
+	siTK opciones fsiTK	{
+		$$ = merge(&$2.siguientes, &$2.falsas);
 	}
 	;
 
-lista_opciones:
-	sinoSiTK condicion entoncesTK marca instrucciones N marca lista_opciones	{
-		backpatch(&$2.verdaderas, $4);
-		backpatch(&$2.falsas, $7);
-		$$ = merge(&$6, &$8);
+opciones:
+	opcion{
+		$$ = $1;
 	}
-	| /*empty*/	{
-		$$.cantidad = 0;
-	}
-	;
+	| opcion sinoSiTK marca opciones{
+		backpatch(&$1.falsas, $3);
+		$$.siguientes = merge(&$1.siguientes, &$4.siguientes) ;
+		$$.falsas = $4.falsas;
+	};
+
+opcion:
+	condicion entoncesTK marca instrucciones{
+		backpatch(&$1.verdaderas, $3);
+		$$.siguientes = siguientesOGoto($4); 
+		$$.falsas = $1.falsas;
+	};
 
 condicion:
 	expresion	{
@@ -739,10 +755,11 @@ condicion:
 	}
 	;
 
-N: /*empty*/	{
-		$$ = makelist(gen(&tc, "goto", VACIO, VACIO, VACIO));
-	}
-	;
+// Se comenta ya que ahora creo que no hace falta
+// N: /*empty*/	{
+// 		$$ = makelist(gen(&tc, "goto", VACIO, VACIO, VACIO));
+// 	}
+// 	;
 
 iteracion:
 	it_cota_fija	{
