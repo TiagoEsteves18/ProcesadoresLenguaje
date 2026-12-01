@@ -127,11 +127,11 @@
 		return makelist(gen(&tc, "goto", VACIO, VACIO, VACIO));
 	}
 
-	static void saltaA(ListaCID siguientes, int marca) {
+	static void saltaA(ListaCID siguientes, int M) {
 		if (siguientes.cantidad > 0) {
-			backpatch(&siguientes, marca);
+			backpatch(&siguientes, M);
 		}
-		gen(&tc, "goto", VACIO, VACIO, marca);
+		gen(&tc, "goto", VACIO, VACIO, M);
 	}
 
 %}
@@ -163,7 +163,7 @@
 %type <listaSID> lista_d_var linea_de_var cabecera_alg decl_sal decl_ent_sal
 %type <expresion> expresion 
 %type <entero> expresion_t operando
-%type <M> marca
+%type <M> M
 %type <saltos> condicion
 %type <listaCID> bloque_alg bloque instrucciones instruccion alternativa iteracion it_cota_exp it_cota_fija
 %type <opcion> opcion opciones
@@ -503,7 +503,7 @@ decl_ent: entradaTK lista_d_var {
 decl_sal: salidaTK lista_d_var {
 	$$ = $2;
 };
-marca: /*empty*/			   {
+M: /*empty*/			   {
 		$$ = tc.siguiente;
 	};
 
@@ -580,7 +580,7 @@ expresion:
 		gen(&tc, "+u", $2.sid, VACIO, $$.sid);
 		$$.tieneBool = false;
 	}
-	| expresion yTK marca expresion					{
+	| expresion yTK M expresion					{
 		SaltosBool izquierda = auxiliarSaltos($1, "y");
 		SaltosBool derecha   = auxiliarSaltos($4, "y");
 		$$.tieneBool = true;
@@ -588,7 +588,7 @@ expresion:
 		$$.Bool.falsas = merge(&izquierda.falsas, &derecha.falsas);
 		$$.Bool.verdaderas = derecha.verdaderas;
 	} 
-	| expresion oTK marca expresion 				{
+	| expresion oTK M expresion 				{
 		SaltosBool izquierda = auxiliarSaltos($1, "o");
 		SaltosBool derecha   = auxiliarSaltos($4, "o");
 		$$.tieneBool = true;
@@ -697,7 +697,7 @@ operando:
 	;
 
 instrucciones:
-	instruccion puntoYComaTK marca instrucciones	{
+	instruccion puntoYComaTK M instrucciones	{
 		backpatch(&$1, $3);
 		$$ = $4;
 	}
@@ -768,14 +768,14 @@ opciones:
 	opcion{
 		$$ = $1;
 	}
-	| opcion sinoSiTK marca opciones{
+	| opcion sinoSiTK M opciones{
 		backpatch(&$1.falsas, $3);
 		$$.siguientes = merge(&$1.siguientes, &$4.siguientes) ;
 		$$.falsas = $4.falsas;
 	};
 
 opcion:
-	condicion entoncesTK marca instrucciones{
+	condicion entoncesTK M instrucciones{
 		backpatch(&$1.verdaderas, $3);
 		$$.siguientes = siguientesOGoto($4); 
 		$$.falsas = $1.falsas;
@@ -803,7 +803,7 @@ iteracion:
 	;
 
 it_cota_exp:
-	inicioMientrasTK marca condicion hacerTK marca instrucciones finMientrasTK	{
+	inicioMientrasTK M condicion hacerTK M instrucciones finMientrasTK	{
 		backpatch(&$3.verdaderas, $5);
 		saltaA($6, $2); 
 		$$ = $3.falsas;

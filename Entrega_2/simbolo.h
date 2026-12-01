@@ -2,6 +2,7 @@
 #define FFF_TIPOS_H
 #include "nombresDeTipos.h"
 #include "tiposDeVariables.h"
+#include "literal.h"
 
 #define MAX_SID 50
 #define MAX_IND_CUADRUPLA 50
