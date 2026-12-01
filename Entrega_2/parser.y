@@ -22,8 +22,9 @@
 	#define CARPETA_SALIDA "data"
 
 	NombreDeTipoT tipoAritmetico(int sid1, int sid2) {
-		if (tipoDeSimbolo(&ts, sid1) == REAL || tipoDeSimbolo(&ts, sid2) == REAL)
+		if (tipoDeSimbolo(&ts, sid1) == REAL || tipoDeSimbolo(&ts, sid2) == REAL) {
 			return REAL;
+		}
 		return ENTERO;
 	}
 
@@ -39,8 +40,9 @@
 	}
 
 	int sonComparables(int sid1, int sid2){
-		if(esNumerico(sid1) && esNumerico(sid2))
+		if (esNumerico(sid1) && esNumerico(sid2)) {
 			return 1;
+		}
 		return tipoDeSimbolo(&ts, sid1) == tipoDeSimbolo(&ts, sid2); 
 	}
 
@@ -55,16 +57,19 @@
 		inicio = (inicio == NULL) ? ruta : inicio + 1;
 		snprintf(base, tam, "%s", inicio);
 		char *punto = strrchr(base, '.');
-		if (punto != NULL)
+		if (punto != NULL) {
 			*punto = '\0';
+		}
 	}
 
 	int creaCarpetaSalida(const char *base, char *carpeta, size_t tam) {
-		if (mkdir(CARPETA_SALIDA, 0755) != 0 && errno != EEXIST)
+		if (mkdir(CARPETA_SALIDA, 0755) != 0 && errno != EEXIST) {
 			return -1;
+		}
 		snprintf(carpeta, tam, CARPETA_SALIDA "/%s", base);
-		if (mkdir(carpeta, 0755) != 0 && errno != EEXIST)
+		if (mkdir(carpeta, 0755) != 0 && errno != EEXIST) {
 			return -1;
+		}
 		return 0;
 	}
 
@@ -102,12 +107,12 @@
 
 	/*Funcion que ayuda con las comparaciones de no o e y no se hacerlo sin esto*/
 	static SaltosBool auxiliarSaltos(ExpresionTr expr, char *operador) {
-		if (expr.tieneBool)
+		if (expr.tieneBool) {
 			return expr.Bool;
-
-		if (tipoDeSimbolo(&ts, expr.sid) != BOOLEANO)
+		}
+		if (tipoDeSimbolo(&ts, expr.sid) != BOOLEANO) {
 			errorDeTipos(operador);
-
+		}
 		int verdadero = insertarLiteralTS(&ts, nuevoLiteralBooleano(VERDADERO));
 		SaltosBool saltos;
 		saltos.verdaderas = makelist(gen(&tc, "if=", expr.sid, verdadero, VACIO));
@@ -116,9 +121,17 @@
 	}
 
 	static ListaCID siguientesOGoto(ListaCID siguientes) {
-		if (siguientes.cantidad > 0)
+		if (siguientes.cantidad > 0) {
 			return siguientes;
+		}
 		return makelist(gen(&tc, "goto", VACIO, VACIO, VACIO));
+	}
+
+	static void saltaA(ListaCID siguientes, int marca) {
+		if (siguientes.cantidad > 0) {
+			backpatch(&siguientes, marca);
+		}
+		gen(&tc, "goto", VACIO, VACIO, marca);
 	}
 
 %}
@@ -152,7 +165,7 @@
 %type <entero> expresion_t operando
 %type <M> marca
 %type <saltos> condicion
-%type <listaCID> bloque_alg bloque instrucciones instruccion alternativa
+%type <listaCID> bloque_alg bloque instrucciones instruccion alternativa iteracion it_cota_exp it_cota_fija
 %type <opcion> opcion opciones
 
 %token letraTK
@@ -428,8 +441,9 @@ lista_d_cte:
 		ValorCelda valorCelda;
 		valorCelda.constante = $3;
 		//PREGUNTAR: ¿Hace falta que paremos ejecucion si se repite la variable en la entrada y en la salida? Ejemplo, programa 1
-		if(insertarConstanteTS(&ts, $1, valorCelda) == -1)
+		if (insertarConstanteTS(&ts, $1, valorCelda) == -1) {
 			YYABORT;
+		}
 	}
 	| /*empty*/	{
 
@@ -453,8 +467,9 @@ linea_de_var: lista_id dosPuntosTK d_tipo puntoYComaTK {
 	for (int i = $1.cantidad - 1; i >= 0; i--) {
 		//PREGUNTAR: ¿Hace falta que paremos ejecucion si se repite la variable en la entrada y en la salida? Ejemplo, programa 1
     	int sid = insertarVariableTS(&ts, $1.nodos[i], $3);
-    	if (sid == -1)
-        	YYABORT;
+    	if (sid == -1) {
+			YYABORT;
+		}
     	listaSID = anadirSID(listaSID, sid);
 	}
 	$$ = listaSID;
@@ -494,43 +509,49 @@ marca: /*empty*/			   {
 
 expresion:
 	expresion masTK expresion							{
-		if ($1.tieneBool || $3.tieneBool || !esNumerico($1.sid) || !esNumerico($3.sid))
+		if ($1.tieneBool || $3.tieneBool || !esNumerico($1.sid) || !esNumerico($3.sid)) {
 			errorDeTipos("+");
+		}
 		$$.sid = nuevoTemporal(&ts, tipoAritmetico($1.sid, $3.sid));
 		gen(&tc, "+", $1.sid, $3.sid, $$.sid);
 		$$.tieneBool = false;
 	}
 	| expresion menosTK expresion						{
-		if ($1.tieneBool || $3.tieneBool || !esNumerico($1.sid) || !esNumerico($3.sid))
+		if ($1.tieneBool || $3.tieneBool || !esNumerico($1.sid) || !esNumerico($3.sid)) {
 			errorDeTipos("-");
+		}
 		$$.sid = nuevoTemporal(&ts, tipoAritmetico($1.sid, $3.sid));
 		gen(&tc, "-", $1.sid, $3.sid, $$.sid);
 		$$.tieneBool = false;
 	}
 	| expresion porTK expresion							{
-		if ($1.tieneBool || $3.tieneBool || !esNumerico($1.sid) || !esNumerico($3.sid))
+		if ($1.tieneBool || $3.tieneBool || !esNumerico($1.sid) || !esNumerico($3.sid)) {
 			errorDeTipos("*");
+		}
 		$$.sid = nuevoTemporal(&ts, tipoAritmetico($1.sid, $3.sid));
 		gen(&tc, "*", $1.sid, $3.sid, $$.sid);
 		$$.tieneBool = false;
 	}
 	| expresion divisionTK expresion					{
-		if ($1.tieneBool || $3.tieneBool || !esNumerico($1.sid) || !esNumerico($3.sid))
+		if ($1.tieneBool || $3.tieneBool || !esNumerico($1.sid) || !esNumerico($3.sid)) {
 			errorDeTipos("/");
+		}
 		$$.sid = nuevoTemporal(&ts, tipoAritmetico($1.sid, $3.sid));
 		gen(&tc, "/", $1.sid, $3.sid, $$.sid);
 		$$.tieneBool = false;
 	}
 	| expresion modTK expresion							{
-		if ($1.tieneBool || $3.tieneBool || !esNumerico($1.sid) || !esNumerico($3.sid))
+		if ($1.tieneBool || $3.tieneBool || !esNumerico($1.sid) || !esNumerico($3.sid)) {
 			errorDeTipos("%");
+		}
 		$$.sid = nuevoTemporal(&ts, tipoAritmetico($1.sid, $3.sid));
 		gen(&tc, "%", $1.sid, $3.sid, $$.sid);
 		$$.tieneBool = false;
 	}
 	| expresion divEnteraTK expresion					{
-		if ($1.tieneBool || $3.tieneBool || !esNumerico($1.sid) || !esNumerico($3.sid))
+		if ($1.tieneBool || $3.tieneBool || !esNumerico($1.sid) || !esNumerico($3.sid)) {
 			errorDeTipos("//");
+		}
 		$$.sid = nuevoTemporal(&ts, tipoAritmetico($1.sid, $3.sid));
 		gen(&tc, "//", $1.sid, $3.sid, $$.sid);
 		$$.tieneBool = false;
@@ -544,15 +565,17 @@ expresion:
 		$$.tieneBool = false;
 	}
 	| menosTK expresion	%prec SIGNAL					{
-		if ($2.tieneBool || !esNumerico($2.sid))
+		if ($2.tieneBool || !esNumerico($2.sid)) {
 			errorDeTipos("- unit");
+		}
 		$$.sid = nuevoTemporal(&ts, tipoDeSimbolo(&ts, $2.sid));
 		gen(&tc, "-u", $2.sid, VACIO, $$.sid);
 		$$.tieneBool = false;
 	}
 	| masTK expresion %prec SIGNAL					{
-		if ($2.tieneBool || !esNumerico($2.sid))
+		if ($2.tieneBool || !esNumerico($2.sid)) {
 			errorDeTipos("+ unit");
+		}
 		$$.sid = nuevoTemporal(&ts, tipoDeSimbolo(&ts, $2.sid));
 		gen(&tc, "+u", $2.sid, VACIO, $$.sid);
 		$$.tieneBool = false;
@@ -592,16 +615,18 @@ expresion:
 	}
 	| expresion menorTK expresion						{
 		if ($1.tieneBool || $3.tieneBool ||
-			!esNumerico($1.sid) || !esNumerico($3.sid))
+			!esNumerico($1.sid) || !esNumerico($3.sid)) {
 			errorDeTipos("<");
+		}
 		$$.tieneBool = true;
 		$$.Bool.verdaderas = makelist(gen(&tc, "if<", $1.sid, $3.sid, VACIO));
 		$$.Bool.falsas = makelist(gen(&tc, "goto", VACIO, VACIO, VACIO));
 	}
 	| expresion mayorTK expresion						{
 		if ($1.tieneBool || $3.tieneBool ||
-			!esNumerico($1.sid) || !esNumerico($3.sid))
+			!esNumerico($1.sid) || !esNumerico($3.sid)) {
 			errorDeTipos(">");
+		}
 
 		$$.tieneBool = true;
 		$$.Bool.verdaderas = makelist(gen(&tc, "if>", $1.sid, $3.sid, VACIO));
@@ -609,8 +634,9 @@ expresion:
 	}
 	| expresion menorIgualTK expresion					{
 		if ($1.tieneBool || $3.tieneBool ||
-			!esNumerico($1.sid) || !esNumerico($3.sid))
+			!esNumerico($1.sid) || !esNumerico($3.sid)) {
 			errorDeTipos("<=");
+		}
 
 		$$.tieneBool = true;
 		$$.Bool.verdaderas = makelist(gen(&tc, "if<=", $1.sid, $3.sid, VACIO));
@@ -618,8 +644,9 @@ expresion:
 	}
 	| expresion mayorIgualTK expresion					{
 		if ($1.tieneBool || $3.tieneBool ||
-			!esNumerico($1.sid) || !esNumerico($3.sid))
+			!esNumerico($1.sid) || !esNumerico($3.sid)) {
 			errorDeTipos(">=");
+		}
 
 		$$.tieneBool = true;
 		$$.Bool.verdaderas = makelist(gen(&tc, "if>=", $1.sid, $3.sid, VACIO));
@@ -627,16 +654,18 @@ expresion:
 	}
 	| expresion igualTK expresion						{
 		if ($1.tieneBool || $3.tieneBool ||
-			!esNumerico($1.sid) || !esNumerico($3.sid))
+			!esNumerico($1.sid) || !esNumerico($3.sid)) {
 			errorDeTipos("=");
+		}
 
 		$$.tieneBool = true;
 		$$.Bool.verdaderas = makelist(gen(&tc, "if=", $1.sid, $3.sid, VACIO));
 		$$.Bool.falsas = makelist(gen(&tc, "goto", VACIO, VACIO, VACIO));
 	}
 	| expresion distintoTK expresion					{
-		if (tipoDeSimbolo(&ts, $1.sid) != tipoDeSimbolo(&ts, $3.sid))
+		if (tipoDeSimbolo(&ts, $1.sid) != tipoDeSimbolo(&ts, $3.sid)) {
 			errorDeTipos("<>");
+		}
 
 		$$.tieneBool = true;
 		$$.Bool.verdaderas = makelist(gen(&tc, "if<>", $1.sid, $3.sid, VACIO));
@@ -688,7 +717,7 @@ instruccion:
 		$$ = $1;
 	}
 	| iteracion		{
-		$$.cantidad = 0;
+		$$ = $1;
 	}
 	| accion_ll		{
 		$$.cantidad = 0;
@@ -706,8 +735,9 @@ asignacion:
 			int sidVerdadero = insertarLiteralTS(&ts, nuevoLiteralBooleano(VERDADERO));
 			int sidFalso = insertarLiteralTS(&ts, nuevoLiteralBooleano(FALSO));
 
-			if (tipoDeSimbolo(&ts, $1) != BOOLEANO)
+			if (tipoDeSimbolo(&ts, $1) != BOOLEANO) {
 				errorDeTipos(":=");
+			}
 			backpatch(&$3.Bool.verdaderas, tc.siguiente);
 			gen(&tc, ":=", sidVerdadero, VACIO, $1);
 			gen(&tc, "goto", VACIO, VACIO, tc.siguiente + 2);
@@ -715,9 +745,11 @@ asignacion:
 			backpatch(&$3.Bool.falsas, tc.siguiente);
 			gen(&tc, ":=", sidFalso, VACIO, $1);
 
-		}else{
-			if (!esAsignable($1, $3.sid))
+		}
+		else {
+			if (!esAsignable($1, $3.sid)) {
 				errorDeTipos(":=");
+			}
 			gen(&tc, ":=", $3.sid, VACIO, $1);
 		}
 	}
@@ -763,22 +795,24 @@ condicion:
 
 iteracion:
 	it_cota_fija	{
-
+		$$ = $1;
 	}
 	| it_cota_exp	{
-
+		$$ = $1;
 	}
 	;
 
 it_cota_exp:
-	inicioMientrasTK expresion hacerTK instrucciones finMientrasTK	{
-
+	inicioMientrasTK marca condicion hacerTK marca instrucciones finMientrasTK	{
+		backpatch(&$3.verdaderas, $5);
+		saltaA($6, $2); 
+		$$ = $3.falsas;
 	}
 	;
 
 it_cota_fija:
 	paraTK identificadorTK asignacionTK expresion hastaTK expresion hacerTK instrucciones fparaTK	{
-
+		$$.cantidad = 0;
 	}
 	;
 
@@ -858,10 +892,12 @@ int main(int argc, char **argv){
 	#endif
 	++argv, --argc;
 	char *ruta = (argc > 0) ? argv[0] : "stdin";
-	if (argc > 0)
+	if (argc > 0) {
 		yyin = fopen(argv[0], "r");
-	else
+	}
+	else {
 		yyin = stdin;
+	}
 	ts = nuevaTablaDeSimbolos();
 	tc = nuevaTablaDeCuadruplas();
 	yyparse();
@@ -875,9 +911,15 @@ int main(int argc, char **argv){
 	nombreBase(ruta, base, sizeof(base));
 	if (creaCarpetaSalida(base, carpeta, sizeof(carpeta)) == 0) {
 		FILE *f = abreFicheroSalida(carpeta, "tabla_simbolos", base);
-		if (f != NULL) { imprimeTablaDeSimbolos(f, ts); fclose(f); }
+		if (f != NULL) {
+			imprimeTablaDeSimbolos(f, ts);
+			fclose(f);
+		}
 		f = abreFicheroSalida(carpeta, "codigo_intermedio", base);
-		if (f != NULL) { escribeCodigoIntermedio(f, tc, ts); fclose(f); }
+		if (f != NULL) {
+			escribeCodigoIntermedio(f, tc, ts);
+			fclose(f);
+		}
 	} 
 	else {
 		printf("No se ha podido crear la carpeta %s\n", CARPETA_SALIDA);
