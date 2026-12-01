@@ -434,8 +434,6 @@ lista_campos:
 	}
 	;
 
-// PREGUNTAR: Cuando paramos ejecucion mostramos tablas (YYABORT) o no (exit(-1)) Ahora mismo está mezclado
-
 lista_d_cte: 
 	identificadorTK igualTK literal puntoYComaTK lista_d_cte	{
 		ValorCelda valorCelda;
@@ -473,7 +471,6 @@ linea_de_var: lista_id dosPuntosTK d_tipo puntoYComaTK {
     	listaSID = anadirSID(listaSID, sid);
 	}
 	$$ = listaSID;
-	//liberaListaIdentificadores($1);
 };
 
 lista_id:
@@ -787,11 +784,10 @@ condicion:
 	}
 	;
 
-// Se comenta ya que ahora creo que no hace falta
-// N: /*empty*/	{
-// 		$$ = makelist(gen(&tc, "goto", VACIO, VACIO, VACIO));
-// 	}
-// 	;
+N: /*empty*/	{
+	$$ = makelist(gen(&tc, "goto", VACIO, VACIO, VACIO));
+}
+;
 
 iteracion:
 	it_cota_fija	{
