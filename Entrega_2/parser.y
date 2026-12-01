@@ -165,8 +165,8 @@
 %type <entero> expresion_t operando
 %type <M> M
 %type <saltos> condicion
-%type <listaCID> bloque_alg bloque instrucciones instruccion alternativa iteracion it_cota_exp it_cota_fija
-%type <opcion> opcion opciones
+%type <listaCID> N lista_opciones bloque_alg bloque instrucciones instruccion alternativa iteracion it_cota_exp it_cota_fija
+//%type <opcion> opcion opciones
 
 %token letraTK
 %token cifraTK
@@ -755,28 +755,28 @@ asignacion:
 // Dividir la lógica del if en alternativa, opciones y opcion 
 // para poder hacerlo como en las diapos
 
-alternativa:
-	siTK opciones fsiTK	{
-		$$ = merge(&$2.siguientes, &$2.falsas);
+alternativa:		
+	siTK condicion entoncesTK M instrucciones N M lista_opciones fsiTK	{
+		backpatch(&$2.verdaderas, $4);
+		backpatch(&$2.falsas, $7);
+		$$ = merge(&$6,&$5);
+		ListaCID siguientes = siguientesOGoto($8);
+		$$ = merge(&siguientes,&$$);
 	}
 	;
 
-opciones:
-	opcion{
-		$$ = $1;
+lista_opciones:
+	sinoSiTK condicion entoncesTK M instrucciones N M lista_opciones	{
+		backpatch(&$2.verdaderas, $4);
+		backpatch(&$2.falsas, $7);
+		$$ = merge(&$6,&$5);
+		ListaCID siguientes = siguientesOGoto($8);
+		$$ = merge(&siguientes,&$$);
 	}
-	| opcion sinoSiTK M opciones{
-		backpatch(&$1.falsas, $3);
-		$$.siguientes = merge(&$1.siguientes, &$4.siguientes) ;
-		$$.falsas = $4.falsas;
-	};
-
-opcion:
-	condicion entoncesTK M instrucciones{
-		backpatch(&$1.verdaderas, $3);
-		$$.siguientes = siguientesOGoto($4); 
-		$$.falsas = $1.falsas;
-	};
+	| /*empty*/	{
+		$$.cantidad = 0;
+	}
+	;
 
 condicion:
 	expresion	{
