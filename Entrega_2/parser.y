@@ -136,6 +136,25 @@
 		}
 	}
 
+	static ExpresionTr expresionDesdeSID(int sid) {
+		if (sid < 0) {
+			exit(1);
+		}
+
+		ExpresionTr expr;
+		expr.sid = sid;
+		expr.tieneBool = false;
+		expr.Bool.verdaderas.cantidad = 0;
+		expr.Bool.falsas.cantidad = 0;
+
+		if (tipoDeSimbolo(&ts, sid) == BOOLEANO) {
+			expr.Bool = auxiliarSaltos(expr, "booleano");
+			expr.tieneBool = true;
+		}
+
+		return expr;
+	}
+
 %}
 
 /* ====================================================
@@ -586,6 +605,7 @@ expresion:
 		backpatch(&izquierda.verdaderas, $3);
 		$$.Bool.falsas = merge(&izquierda.falsas, &derecha.falsas);
 		$$.Bool.verdaderas = derecha.verdaderas;
+		$$.sid = VACIO;
 	} 
 	| expresion oTK M expresion 				{
 		SaltosBool izquierda = auxiliarSaltos($1, "o");
@@ -594,23 +614,23 @@ expresion:
 		backpatch(&izquierda.falsas, $3);
 		$$.Bool.verdaderas = merge(&izquierda.verdaderas, &derecha.verdaderas);
 		$$.Bool.falsas = derecha.falsas;
+		$$.sid = VACIO;
 	}
 	| noTK expresion 									{
 		SaltosBool operando = auxiliarSaltos($2, "no");
 		$$.tieneBool = true;
 		$$.Bool.verdaderas = operando.falsas;
 		$$.Bool.falsas = operando.verdaderas;
+		$$.sid = VACIO;
 	}
 	| literalBooleanoTK									{
-		$$.sid = insertarLiteralTS(&ts, $1);
-		$$.tieneBool = false;
+		$$ = expresionDesdeSID(insertarLiteralTS(&ts, $1));
 	}
 	| funcion_ll										{
 		$$.tieneBool = false;
 	}
 	| operando 											{
-		$$.sid = $1;
-		$$.tieneBool = false;
+		$$ = expresionDesdeSID($1);
 	}
 	| expresion menorTK expresion						{
 		if ($1.tieneBool || $3.tieneBool || !esNumerico($1.sid) || !esNumerico($3.sid)) {
@@ -619,6 +639,8 @@ expresion:
 		$$.tieneBool = true;
 		$$.Bool.verdaderas = makelist(gen(&tc, "if<", $1.sid, $3.sid, VACIO));
 		$$.Bool.falsas = makelist(gen(&tc, "goto", VACIO, VACIO, VACIO));
+		$$.sid = VACIO;
+
 	}
 	| expresion mayorTK expresion						{
 		if ($1.tieneBool || $3.tieneBool || !esNumerico($1.sid) || !esNumerico($3.sid)) {
@@ -628,6 +650,7 @@ expresion:
 		$$.tieneBool = true;
 		$$.Bool.verdaderas = makelist(gen(&tc, "if>", $1.sid, $3.sid, VACIO));
 		$$.Bool.falsas = makelist(gen(&tc, "goto", VACIO, VACIO, VACIO));
+		$$.sid = VACIO;
 	}
 	| expresion menorIgualTK expresion					{
 		if ($1.tieneBool || $3.tieneBool || !esNumerico($1.sid) || !esNumerico($3.sid)) {
@@ -637,6 +660,7 @@ expresion:
 		$$.tieneBool = true;
 		$$.Bool.verdaderas = makelist(gen(&tc, "if<=", $1.sid, $3.sid, VACIO));
 		$$.Bool.falsas = makelist(gen(&tc, "goto", VACIO, VACIO, VACIO));
+		$$.sid = VACIO;
 	}
 	| expresion mayorIgualTK expresion					{
 		if ($1.tieneBool || $3.tieneBool || !esNumerico($1.sid) || !esNumerico($3.sid)) {
@@ -646,6 +670,7 @@ expresion:
 		$$.tieneBool = true;
 		$$.Bool.verdaderas = makelist(gen(&tc, "if>=", $1.sid, $3.sid, VACIO));
 		$$.Bool.falsas = makelist(gen(&tc, "goto", VACIO, VACIO, VACIO));
+		$$.sid = VACIO;
 	}
 	| expresion igualTK expresion						{
 		if ($1.tieneBool || $3.tieneBool || !esNumerico($1.sid) || !esNumerico($3.sid)) {
@@ -655,12 +680,24 @@ expresion:
 		$$.tieneBool = true;
 		$$.Bool.verdaderas = makelist(gen(&tc, "if=", $1.sid, $3.sid, VACIO));
 		$$.Bool.falsas = makelist(gen(&tc, "goto", VACIO, VACIO, VACIO));
+		$$.sid = VACIO;
 	}
 	| expresion distintoTK expresion					{
-		if ($1.tieneBool || $3.tieneBool || tipoDeSimbolo(&ts, $1.sid) != tipoDeSimbolo(&ts, $3.sid)) {
+		if ($1.sid == VACIO || $3.sid == VACIO ||
+			tipoDeSimbolo(&ts, $1.sid) != tipoDeSimbolo(&ts, $3.sid)) {
 			errorDeTipos("<>");
 		}
 
+		if ($1.tieneBool) {
+			backpatch(&$1.Bool.verdaderas,  tc.siguiente);
+			backpatch(&$1.Bool.falsas,  tc.siguiente);
+		}
+		if ($3.tieneBool) {
+			backpatch(&$3.Bool.verdaderas,  tc.siguiente);
+			backpatch(&$3.Bool.falsas,  tc.siguiente);
+		}
+
+		$$.sid = VACIO;
 		$$.tieneBool = true;
 		$$.Bool.verdaderas = makelist(gen(&tc, "if<>", $1.sid, $3.sid, VACIO));
 		$$.Bool.falsas = makelist(gen(&tc, "goto", VACIO, VACIO, VACIO));
@@ -757,7 +794,8 @@ alternativa:
 		backpatch(&$2.verdaderas, $4);
 		backpatch(&$2.falsas, $7);
 		$$ = merge(&$6,&$5);
-		$$ = merge(&$$,&$8);
+		ListaCID siguientes = siguientesOGoto($8);
+		$$ = merge(&siguientes,&$$);
 	}
 	;
 
@@ -766,7 +804,8 @@ lista_opciones:
 		backpatch(&$2.verdaderas, $4);
 		backpatch(&$2.falsas, $7);
 		$$ = merge(&$6,&$5);
-		$$ = merge(&$8,&$$);
+		ListaCID siguientes = siguientesOGoto($8);
+		$$ = merge(&siguientes,&$$);
 	}
 	| /*empty*/	{
 		$$.cantidad = 0;
@@ -809,7 +848,7 @@ it_cota_fija:
 			printf("Error en linea %d: '%s' no esta declarado\n", yylineno, $2);
 			YYABORT;
 		}
-		if ($4.tieneBool || $6.tieneBool || tipoDeSimbolo(&ts, id) != ENTERO || tipoDeSimbolo(&ts, $4.sid) != ENTERO || tipoDeSimbolo(&ts, $6.sid) != ENTERO) {
+		if (ts.celdas[id].tipoSimbolo != VARIABLE || $4.tieneBool || $6.tieneBool || tipoDeSimbolo(&ts, id) != ENTERO || tipoDeSimbolo(&ts, $4.sid) != ENTERO || tipoDeSimbolo(&ts, $6.sid) != ENTERO) {
 			errorDeTipos("para");
 		}
 		backpatch(&$10, tc.siguiente);
