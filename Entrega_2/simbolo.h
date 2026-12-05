@@ -57,4 +57,10 @@ typedef struct variable {
 
 typedef LiteralT Constante;
 
+typedef struct operando{
+    int sid;
+    int desplazamientoSid;
+    NombreDeTipoT tipo;
+} Operando;
+
 #endif
