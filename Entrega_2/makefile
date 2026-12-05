@@ -27,7 +27,16 @@ tablaDeCuadruplas.o: tablaDeCuadruplas.c tablaDeCuadruplas.h tablaDeSimbolos.h
 	gcc -c tablaDeCuadruplas.c
 
 run_all: compilador
-	for f in programas/*.alg; do echo "== $$f"; ./compilador "$$f"; clear; done
+	@set -e; \
+	for f in programas/correctos/*.alg; do \
+		./compilador "$$f"; \
+	done; \
+	for f in programas/errores/*.alg; do \
+		if ./compilador "$$f"; then \
+			echo "Se esperaba un error en $$f" >&2; \
+			exit 1; \
+		fi; \
+	done
 
 clean:
 	rm *.tab.* lex.yy.c *.o parser.output compilador

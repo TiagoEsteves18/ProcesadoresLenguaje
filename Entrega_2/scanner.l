@@ -230,7 +230,7 @@ sinoSiDR \[\]
 
 [ \t\r\n]+ ;
 
-. { printf("(ERROR, caracter no reconocido: %s)\n", yytext); }
+. { printf("(ERROR, caracter no reconocido: %s)\n", yytext); exit(1); }
 
 %%
 

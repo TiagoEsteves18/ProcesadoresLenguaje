@@ -48,7 +48,7 @@
 
 	int esAsignable(int destino, int origen) {
 		NombreDeTipoT td = tipoDeSimbolo(&ts, destino);
-		NombreDeTipoT to = tipoDeSimbolo(&ts, origen);
+		NombreDeTipoT to = tipoDeSimbolo(&ts, origen);		
 		return td == to || (td == REAL && to == ENTERO);
 	}
 
@@ -153,6 +153,18 @@
 		}
 
 		return expr;
+	}
+	static void conversionIntToReal(int t[2]) {
+		if (tipoDeSimbolo(&ts, t[0]) == REAL && tipoDeSimbolo(&ts, t[1]) == ENTERO) {
+			int covertido = nuevoTemporal(&ts, REAL);
+			gen(&tc, "inttoreal", t[1], VACIO, covertido);
+			t[1] = covertido;
+		}
+		else if (tipoDeSimbolo(&ts, t[0]) == ENTERO && tipoDeSimbolo(&ts, t[1]) == REAL) {
+			int covertido = nuevoTemporal(&ts, REAL);
+			gen(&tc, "inttoreal", t[0], VACIO, covertido);
+			t[0] = covertido;
+		}
 	}
 
 %}
@@ -383,7 +395,7 @@ literal:
 	| literalRealTK		{
 		$$ = $1;
 	}
-	| literalBooleanoTK									{
+	| literalBooleanoTK	{
 		$$ = $1;
 	}
 	;
@@ -530,47 +542,71 @@ expresion:
 		if ($1.tieneBool || $3.tieneBool || !esNumerico($1.sid) || !esNumerico($3.sid)) {
 			errorDeTipos("+");
 		}
+		int t[2];
+		t[0] = $1.sid;
+		t[1] = $3.sid;
+		conversionIntToReal(t);
 		$$.sid = nuevoTemporal(&ts, tipoAritmetico($1.sid, $3.sid));
-		gen(&tc, "+", $1.sid, $3.sid, $$.sid);
+		gen(&tc, "+", t[0], t[1], $$.sid);
 		$$.tieneBool = false;
 	}
 	| expresion menosTK expresion						{
-		if ($1.tieneBool || $3.tieneBool || !esNumerico($1.sid) || !esNumerico($3.sid)) {
+        if ($1.tieneBool || $3.tieneBool || !esNumerico($1.sid) || !esNumerico($3.sid)) {
 			errorDeTipos("-");
 		}
+		int t[2];
+		t[0] = $1.sid;
+		t[1] = $3.sid;
+		conversionIntToReal(t);
 		$$.sid = nuevoTemporal(&ts, tipoAritmetico($1.sid, $3.sid));
-		gen(&tc, "-", $1.sid, $3.sid, $$.sid);
+		gen(&tc, "-", t[0], t[1], $$.sid);
 		$$.tieneBool = false;
 	}
 	| expresion porTK expresion							{
 		if ($1.tieneBool || $3.tieneBool || !esNumerico($1.sid) || !esNumerico($3.sid)) {
 			errorDeTipos("*");
 		}
+		int t[2];
+		t[0] = $1.sid;
+		t[1] = $3.sid;
+		conversionIntToReal(t);
 		$$.sid = nuevoTemporal(&ts, tipoAritmetico($1.sid, $3.sid));
-		gen(&tc, "*", $1.sid, $3.sid, $$.sid);
+		gen(&tc, "*", t[0], t[1], $$.sid);
 		$$.tieneBool = false;
 	}
 	| expresion divisionTK expresion					{
 		if ($1.tieneBool || $3.tieneBool || !esNumerico($1.sid) || !esNumerico($3.sid)) {
 			errorDeTipos("/");
 		}
-		$$.sid = nuevoTemporal(&ts, tipoAritmetico($1.sid, $3.sid));
-		gen(&tc, "/", $1.sid, $3.sid, $$.sid);
+		int t[2];
+		t[0] = $1.sid;
+		t[1] = $3.sid;
+		if(tipoDeSimbolo(&ts, t[0]) == ENTERO){
+			int covertido = nuevoTemporal(&ts, REAL);
+			gen(&tc, "inttoreal", t[0], VACIO, covertido);
+			t[0] = covertido;
+		}if(tipoDeSimbolo(&ts, t[1]) == ENTERO){
+			int covertido = nuevoTemporal(&ts, REAL);
+			gen(&tc, "inttoreal", t[1], VACIO, covertido);
+			t[1] = covertido;
+		}
+		$$.sid = nuevoTemporal(&ts, REAL);
+		gen(&tc, "/", t[0], t[1], $$.sid);
 		$$.tieneBool = false;
 	}
 	| expresion modTK expresion							{
-		if ($1.tieneBool || $3.tieneBool || !esNumerico($1.sid) || !esNumerico($3.sid)) {
+		if ($1.tieneBool || $3.tieneBool || tipoDeSimbolo(&ts, $1.sid) != ENTERO || tipoDeSimbolo(&ts, $3.sid) != ENTERO) {
 			errorDeTipos("%");
 		}
-		$$.sid = nuevoTemporal(&ts, tipoAritmetico($1.sid, $3.sid));
+		$$.sid = nuevoTemporal(&ts, ENTERO);
 		gen(&tc, "%", $1.sid, $3.sid, $$.sid);
 		$$.tieneBool = false;
 	}
 	| expresion divEnteraTK expresion					{
-		if ($1.tieneBool || $3.tieneBool || !esNumerico($1.sid) || !esNumerico($3.sid)) {
+		if ($1.tieneBool || $3.tieneBool || tipoDeSimbolo(&ts, $1.sid) != ENTERO || tipoDeSimbolo(&ts, $3.sid) != ENTERO) { 
 			errorDeTipos("//");
 		}
-		$$.sid = nuevoTemporal(&ts, tipoAritmetico($1.sid, $3.sid));
+		$$.sid = nuevoTemporal(&ts, ENTERO);
 		gen(&tc, "//", $1.sid, $3.sid, $$.sid);
 		$$.tieneBool = false;
 	}
@@ -673,7 +709,15 @@ expresion:
 		$$.sid = VACIO;
 	}
 	| expresion igualTK expresion						{
-		if ($1.tieneBool || $3.tieneBool || !esNumerico($1.sid) || !esNumerico($3.sid)) {
+		if ($1.tieneBool) {
+			backpatch(&$1.Bool.verdaderas,  tc.siguiente);
+			backpatch(&$1.Bool.falsas,  tc.siguiente);
+		}
+		if ($3.tieneBool) {
+			backpatch(&$3.Bool.verdaderas,  tc.siguiente);
+			backpatch(&$3.Bool.falsas,  tc.siguiente);
+		}
+		if (sonComparables($1.sid, $3.sid) == 0) {
 			errorDeTipos("=");
 		}
 
@@ -683,11 +727,6 @@ expresion:
 		$$.sid = VACIO;
 	}
 	| expresion distintoTK expresion					{
-		if ($1.sid == VACIO || $3.sid == VACIO ||
-			tipoDeSimbolo(&ts, $1.sid) != tipoDeSimbolo(&ts, $3.sid)) {
-			errorDeTipos("<>");
-		}
-
 		if ($1.tieneBool) {
 			backpatch(&$1.Bool.verdaderas,  tc.siguiente);
 			backpatch(&$1.Bool.falsas,  tc.siguiente);
@@ -695,6 +734,9 @@ expresion:
 		if ($3.tieneBool) {
 			backpatch(&$3.Bool.verdaderas,  tc.siguiente);
 			backpatch(&$3.Bool.falsas,  tc.siguiente);
+		}
+		if (sonComparables($1.sid, $3.sid) == 0) {
+			errorDeTipos("<>");
 		}
 
 		$$.sid = VACIO;
@@ -781,7 +823,11 @@ asignacion:
 			if (!esAsignable($1, $3.sid)) {
 				errorDeTipos(":=");
 			}
-			gen(&tc, ":=", $3.sid, VACIO, $1);
+			if(tipoDeSimbolo(&ts, $1) == REAL && tipoDeSimbolo(&ts, $3.sid) == ENTERO){
+				gen(&tc, "inttoreal", $3.sid, VACIO, $1);
+			}else{
+				gen(&tc, ":=", $3.sid, VACIO, $1);
+			}
 		}
 	}
 	;
@@ -942,6 +988,10 @@ int main(int argc, char **argv){
 	char *ruta = (argc > 0) ? argv[0] : "stdin";
 	if (argc > 0) {
 		yyin = fopen(argv[0], "r");
+		if (yyin == NULL) {
+			perror(ruta);
+			return EXIT_FAILURE;
+		}
 	}
 	else {
 		yyin = stdin;
