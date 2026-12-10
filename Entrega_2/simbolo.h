@@ -6,6 +6,7 @@
 
 #define MAX_SID 50
 #define MAX_IND_CUADRUPLA 50
+#define MAX_CAMPOS 10
 
 typedef struct listaSID{
     int nodos[MAX_SID];
@@ -17,7 +18,19 @@ typedef struct listaCID{
     int cantidad;
 } ListaCID;
 
-typedef ListaSID Tupla; 
+struct variable;
+
+typedef struct campoTupla{
+    char *nombre;
+    struct variable *variable;
+    int desplazamiento;
+} CampoTupla;
+
+typedef struct tupla{
+    CampoTupla campos[MAX_CAMPOS];
+    int cantidad;
+    int tamano;
+} Tupla;
 
 typedef struct tablas{
     ListaSID listaSID;
@@ -61,6 +74,7 @@ typedef struct operando{
     int sid;
     int desplazamientoSid;
     NombreDeTipoT tipo;
+    Variable *variable;
 } Operando;
 
 #endif

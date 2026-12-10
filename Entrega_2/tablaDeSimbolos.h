@@ -34,6 +34,7 @@ int insertarConstanteTS(TablaDeSimbolos *tabla, char *nombre, ValorCelda valorCe
 int insertarVariableTS(TablaDeSimbolos *tabla, char *nombre, Variable variable);
 int insertarLiteralTS(TablaDeSimbolos *tabla, LiteralT literal);
 bool valorEnteroDeSimbolo(TablaDeSimbolos *tabla, int sid, int *valor);
+void insertarTupla(Tupla *tupla, CampoTupla campo);
 
 int buscarSimbolo(TablaDeSimbolos *tabla, char *nombre);
 

@@ -167,6 +167,25 @@
 		}
 	}
 
+	int tamanoDeVariable(Variable *v) {
+		if (v->tipoDeVariable == TABLA) {
+			return v->info.tabla.limiteSuperior - v->info.tabla.limiteInferior + 1;
+		}
+		if (v->tipoDeVariable == TUPLA) {
+			return v->info.tupla.tamano;
+		}
+		return 1;
+	}
+
+	/* Suma al desplazamiento que ya llevaba un acceso el sid de un nuevo desplazamiento */
+	int sumaDesplazamiento(int anterior, int nuevo) {
+		if (anterior == VACIO) {
+			return nuevo;
+		}
+		int suma = nuevoTemporal(&ts, ENTERO);
+		gen(&tc, "+", anterior, nuevo, suma);
+		return suma;
+	}
 %}
 
 /* ====================================================
@@ -188,6 +207,7 @@
 	ListaCID listaCID;
 	OpcionSi opcion;
 	Operando operando;
+	Tupla tupla;
 }
 
 %type <literal> literal
@@ -201,6 +221,7 @@
 %type <M> M
 %type <saltos> condicion
 %type <listaCID> N lista_opciones bloque_alg bloque instrucciones instruccion alternativa iteracion it_cota_exp it_cota_fija
+%type <tupla> lista_campos
 //%type <opcion> opcion opciones
 
 %token letraTK
@@ -423,6 +444,12 @@ d_tipo:
     tuplaTK lista_campos ftuplaTK			{
 		$$.tipo = DESCONOCIDO;
 		$$.tipoDeVariable = TUPLA;
+		$$.info.tupla = $2;
+		$$.info.tupla.tamano = 0;
+		for (int i = $2.cantidad - 1; i >= 0; i--) {
+			$$.info.tupla.campos[i].desplazamiento = $$.info.tupla.tamano;
+			$$.info.tupla.tamano += tamanoDeVariable($2.campos[i].variable);
+		}
 	}
     | tablaTK corcheteAbreTK expresion_t subrangoTK expresion_t corcheteCierraTK deTK d_tipo {
 		$$.tipo = $8.tipo;
@@ -462,10 +489,19 @@ expresion_t:
 
 lista_campos:
 	identificadorTK dosPuntosTK d_tipo puntoYComaTK lista_campos	{
-
+		CampoTupla campo;
+		campo.nombre = $1;
+		campo.variable = malloc(sizeof(Variable));
+		*campo.variable = $3;
+		campo.desplazamiento = 0;
+		insertarTupla(&$5, campo);
+		$$ = $5;
 	}
 	| /*empty*/ {
-
+		Tupla tupla;
+		tupla.cantidad = 0;
+		tupla.tamano = 0;
+		$$ = tupla;
 	}
 	;
 
@@ -765,29 +801,56 @@ operando:
 			YYABORT;
 		}
 		$$.desplazamientoSid = VACIO;
+		$$.tipo = tipoDeSimbolo(&ts, $$.sid);
+		if (ts.celdas[$$.sid].tipoSimbolo == CONSTANTE) {
+			$$.variable = NULL;
+		}
+		else {
+			$$.variable = &ts.celdas[$$.sid].valorCelda.variable;
+		}
 	}
-	| operando puntoTK operando								{
+	| operando puntoTK identificadorTK						{
+		if ($1.variable == NULL || $1.variable->tipoDeVariable != TUPLA) {
+			yyerror("solo se puede acceder con '.' a los campos de una tupla");
+			YYABORT;
+		}
+		Tupla *tupla = &$1.variable->info.tupla;
+		int i = 0;
+		while (i < tupla->cantidad && strcmp(tupla->campos[i].nombre, $3) != 0) {
+			i++;
+		}
+		if (i == tupla->cantidad) {
+			extern int yylineno;
+			printf("Error en linea %d: la tupla no tiene el campo '%s'\n", yylineno, $3);
+			YYABORT;
+		}
+		CampoTupla *campo = &tupla->campos[i];
+		int desplazamientoCampo = insertarLiteralTS(&ts, nuevoLiteralEntero(campo->desplazamiento));
+
 		$$ = $1;
+		$$.desplazamientoSid = sumaDesplazamiento($1.desplazamientoSid, desplazamientoCampo);
+		$$.variable = campo->variable;
+		$$.tipo = campo->variable->tipo;
 	}
 	| operando corcheteAbreTK expresion corcheteCierraTK	{
-		CeldaSimbolo *base = &ts.celdas[$1.sid];
-		if (base->tipoSimbolo != VARIABLE || base->valorCelda.variable.tipoDeVariable != TABLA) {
+		if ($1.variable == NULL || $1.variable->tipoDeVariable != TABLA) {
 			yyerror("el operando indexado debe ser una tabla");
 			YYABORT;
-    	}
+		}
 		if ($3.tieneBool || $3.sid == VACIO || tipoDeSimbolo(&ts, $3.sid) != ENTERO) {
 			yyerror("el indice debe ser entero");
 			YYABORT;
 		}
 
-		Variable *tabla = &base->valorCelda.variable;
+		Variable *tabla = $1.variable;
 		int limite = insertarLiteralTS(&ts, nuevoLiteralEntero(tabla->info.tabla.limiteInferior));
 
-    	int desplazamiento = nuevoTemporal(&ts, ENTERO);
+		int desplazamiento = nuevoTemporal(&ts, ENTERO);
 		gen(&tc, "-", $3.sid, limite, desplazamiento);
 
 		$$ = $1;
-		$$.desplazamientoSid = desplazamiento;
+		$$.desplazamientoSid = sumaDesplazamiento($1.desplazamientoSid, desplazamiento);
+		$$.variable = NULL;
 		$$.tipo = tabla->tipo;
 	}
 	| operando refTK										{
@@ -834,16 +897,25 @@ asignacion:
 			int sidVerdadero = insertarLiteralTS(&ts, nuevoLiteralBooleano(VERDADERO));
 			int sidFalso = insertarLiteralTS(&ts, nuevoLiteralBooleano(FALSO));
 
-			if (tipoDeSimbolo(&ts, $1.sid) != BOOLEANO) {
+			if ($1.tipo != BOOLEANO) {
 				errorDeTipos(":=");
 			}
 			backpatch(&$3.Bool.verdaderas, tc.siguiente);
-			gen(&tc, ":=", sidVerdadero, VACIO, $1.sid);
+			if ($1.desplazamientoSid != VACIO) {
+				gen(&tc, "[]=", sidVerdadero, $1.desplazamientoSid, $1.sid);
+			}
+			else {
+				gen(&tc, ":=", sidVerdadero, VACIO, $1.sid);
+			}
 			gen(&tc, "goto", VACIO, VACIO, tc.siguiente + 2);
 
 			backpatch(&$3.Bool.falsas, tc.siguiente);
-			gen(&tc, ":=", sidFalso, VACIO, $1.sid);
-
+			if ($1.desplazamientoSid != VACIO) {
+				gen(&tc, "[]=", sidFalso, $1.desplazamientoSid, $1.sid);
+			}
+			else {
+				gen(&tc, ":=", sidFalso, VACIO, $1.sid);
+			}
 		}else if($1.desplazamientoSid != VACIO){
 			int t = $3.sid;
 			int convertido;

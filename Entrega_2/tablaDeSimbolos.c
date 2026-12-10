@@ -120,6 +120,16 @@ NombreDeTipoT tipoDeSimbolo(TablaDeSimbolos *tabla, int sid){
     return tabla->celdas[sid].valorCelda.variable.tipo;
 }
 
+// Anade un campo al final de la tupla
+void insertarTupla(Tupla *tupla, CampoTupla campo) {
+    if (tupla->cantidad >= MAX_CAMPOS) {
+        printf("Error: demasiados campos en la tupla\n");
+        exit(1);
+    }
+    tupla->campos[tupla->cantidad] = campo;
+    tupla->cantidad++;
+}
+
 
 // -- Impresión de la tabla --
 static char *nombreDeClase(TiposSimbolo c) {
@@ -141,32 +151,6 @@ static char *nombreDeTipo(NombreDeTipoT t) {
     }
 }
 
-void printTablaTupla(TablaDeSimbolos *ts, int sid) {
-    if(ts->celdas[sid].tipoSimbolo == VARIABLE && ts->celdas[sid].valorCelda.variable.tipoDeVariable == TUPLA) {
-        Tupla tupla = ts->celdas[sid].valorCelda.variable.info.tupla;
-        printf("Tupla con %d elementos:\n", tupla.cantidad);
-        for (int i = 0; i < tupla.cantidad; i++) {
-            int elemSid = tupla.nodos[i];
-            CeldaSimbolo elem = ts->celdas[elemSid];
-            printf("  Elemento %d: SID=%d, Nombre=%s, Tipo=%s\n", i, elem.sid, elem.nombre, nombreDeTipo(tipoDeSimbolo(ts, elemSid)));
-        }
-    }else if (ts->celdas[sid].tipoSimbolo == VARIABLE || ts->celdas[sid].valorCelda.variable.tipoDeVariable == TABLA)
-    {
-        Tabla tabla = ts->celdas[sid].valorCelda.variable.info.tabla;
-        printf("Tabla con %d elementos:\n", tabla.listaSID.cantidad);
-        for (int i = 0; i < tabla.listaSID.cantidad; i++) {
-            int elemSid = tabla.listaSID.nodos[i];
-            CeldaSimbolo elem = ts->celdas[elemSid];
-            printf("  Elemento %d: SID=%d, Nombre=%s, Tipo=%s\n", i, elem.sid, elem.nombre, nombreDeTipo(tipoDeSimbolo(ts, elemSid)));
-        }
-    }else{
-        printf("El SID %d no corresponde a una tupla o tabla.\n", sid);
-    }
-    
-}
-
-
-
 static void escribeCelda(FILE *f, CeldaSimbolo c) {
     char tipo[64];
     char info[64];
@@ -179,7 +163,7 @@ static void escribeCelda(FILE *f, CeldaSimbolo c) {
                 snprintf(tipo, sizeof(tipo), "Tabla[%d..%d] de %s", v.info.tabla.limiteInferior, v.info.tabla.limiteSuperior, nombreDeTipo(v.tipo));
                 break;
             case TUPLA:
-                snprintf(tipo, sizeof(tipo), "Tupla");
+                snprintf(tipo, sizeof(tipo), "Tupla de %d campos", v.info.tupla.cantidad);
                 break;
             default:
                 snprintf(tipo, sizeof(tipo), "%s", nombreDeTipo(v.tipo));
