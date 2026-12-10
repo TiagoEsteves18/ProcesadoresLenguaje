@@ -29,14 +29,17 @@ tablaDeCuadruplas.o: tablaDeCuadruplas.c tablaDeCuadruplas.h tablaDeSimbolos.h
 run_all: compilador
 	@set -e; \
 	for f in programas/correctos/*.alg; do \
+		echo ""; echo "==================== $$f ===================="; \
 		./compilador "$$f"; \
 	done; \
 	for f in programas/errores/*.alg; do \
+		echo ""; echo "==================== $$f (debe dar error) ===================="; \
 		if ./compilador "$$f"; then \
 			echo "Se esperaba un error en $$f" >&2; \
 			exit 1; \
 		fi; \
-	done
+	done; \
+	echo ""; echo "Todos los ejemplos dan el resultado esperado"
 
 clean:
-	rm *.tab.* lex.yy.c *.o parser.output compilador
+	rm -f *.tab.* lex.yy.c *.o parser.output compilador

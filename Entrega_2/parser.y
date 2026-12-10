@@ -1036,7 +1036,7 @@ int main(int argc, char **argv){
 	}
 	ts = nuevaTablaDeSimbolos();
 	tc = nuevaTablaDeCuadruplas();
-	yyparse();
+	int resultado = yyparse();
 
 	/* Pantalla */
 	imprimeTablaDeSimbolos(stdout, ts);
@@ -1059,7 +1059,8 @@ int main(int argc, char **argv){
 	} 
 	else {
 		printf("No se ha podido crear la carpeta %s\n", CARPETA_SALIDA);
-	}		
+	}
+	return resultado;		
 }
 
 void yyerror(char * s){
