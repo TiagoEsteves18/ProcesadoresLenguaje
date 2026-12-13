@@ -205,7 +205,6 @@
 	M M;
 	ExpresionTr expresion;
 	ListaCID listaCID;
-	OpcionSi opcion;
 	Operando operando;
 	Tupla tupla;
 }
@@ -222,7 +221,6 @@
 %type <saltos> condicion
 %type <listaCID> N lista_opciones bloque_alg bloque instrucciones instruccion alternativa iteracion it_cota_exp it_cota_fija
 %type <tupla> lista_campos
-//%type <opcion> opcion opciones
 
 %token letraTK
 %token cifraTK
@@ -509,7 +507,6 @@ lista_d_cte:
 	identificadorTK igualTK literal puntoYComaTK lista_d_cte	{
 		ValorCelda valorCelda;
 		valorCelda.constante = $3;
-		//PREGUNTAR: ¿Hace falta que paremos ejecucion si se repite la variable en la entrada y en la salida? Ejemplo, programa 1
 		if (insertarConstanteTS(&ts, $1, valorCelda) == -1) {
 			YYABORT;
 		}
@@ -534,7 +531,6 @@ lista_d_var:
 linea_de_var: lista_id dosPuntosTK d_tipo puntoYComaTK {
 	ListaSID listaSID = nuevaListaSID();
 	for (int i = $1.cantidad - 1; i >= 0; i--) {
-		//PREGUNTAR: ¿Hace falta que paremos ejecucion si se repite la variable en la entrada y en la salida? Ejemplo, programa 1
     	int sid = insertarVariableTS(&ts, $1.nodos[i], $3);
     	if (sid == -1) {
 			YYABORT;
@@ -941,9 +937,6 @@ asignacion:
 		}
 	}
 	;
-
-// Dividir la lógica del if en alternativa, opciones y opcion 
-// para poder hacerlo como en las diapos
 
 alternativa:		
 	siTK condicion entoncesTK M instrucciones N M lista_opciones fsiTK	{

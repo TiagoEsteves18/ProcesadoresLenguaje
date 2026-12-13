@@ -71,13 +71,13 @@ static char *nombre(int sid, TablaDeSimbolos ts) {
 static void escribeCuadrupla(FILE *f, int n, CeldaCuadrupla c, TablaDeSimbolos ts) {
     char *op = c.operador;
     fprintf(f, "%d ", n);
-    if (strcmp(op, ":=") == 0)                          /* aux := a */
+    if (strcmp(op, ":=") == 0)
         fprintf(f, "%s := %s\n", nombre(c.resultado, ts), nombre(c.operando_1, ts));
-    else if (strcmp(op, "goto") == 0) {                 /* goto 17 */
+    else if (strcmp(op, "goto") == 0) {
         if (c.resultado == VACIO) fprintf(f, "goto\n");
         else fprintf(f, "goto %d\n", c.resultado);
     }
-    else if (strncmp(op, "if", 2) == 0) {               /* if a >= b goto 6 */
+    else if (strncmp(op, "if", 2) == 0) {
         fprintf(f, "if %s %s %s goto", nombre(c.operando_1, ts), op + 2, nombre(c.operando_2, ts));
         if (c.resultado == VACIO) fprintf(f, "\n");
         else fprintf(f, " %d\n", c.resultado);
@@ -85,11 +85,11 @@ static void escribeCuadrupla(FILE *f, int n, CeldaCuadrupla c, TablaDeSimbolos t
         fprintf(f, "%s := %s[%s]\n", nombre(c.resultado, ts),  nombre(c.operando_1, ts), nombre(c.operando_2, ts));
     }else if (strcmp(op, "[]=") == 0){
         fprintf(f, "%s[%s] := %s\n", nombre(c.resultado, ts), nombre(c.operando_2, ts), nombre(c.operando_1, ts));
-    }else if (strcmp(op, "input") == 0 || strcmp(op, "output") == 0){   /* input a */
+    }else if (strcmp(op, "input") == 0 || strcmp(op, "output") == 0){
         fprintf(f, "%s %s\n", op, nombre(c.resultado, ts));
-    }else if (c.operando_2 == VACIO){                     /* t2 := -u a  /  t3 := no c */
+    }else if (c.operando_2 == VACIO){
         fprintf(f, "%s := %s %s\n", nombre(c.resultado, ts), op, nombre(c.operando_1, ts));
-    }else{                                                /* t1 := suma + comb */
+    }else{
         fprintf(f, "%s := %s %s %s\n", nombre(c.resultado, ts), nombre(c.operando_1, ts), op, nombre(c.operando_2, ts));
     }
 }

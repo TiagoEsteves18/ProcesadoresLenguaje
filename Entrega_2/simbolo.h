@@ -55,11 +55,6 @@ typedef struct saltosBool{
     ListaCID falsas;
 } SaltosBool;
 
-typedef struct opcionSi{
-    ListaCID siguientes;
-    ListaCID falsas;
-} OpcionSi;
-
 typedef int M;
 
 typedef struct variable {
